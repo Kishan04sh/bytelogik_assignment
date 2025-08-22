@@ -9,7 +9,22 @@ import 'package:get_storage/get_storage.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  // Web Firebase config
+  const firebaseOptions = FirebaseOptions(
+    apiKey: "AIzaSyDCBwFv0VlKDGjr7KDKlwsiUfvFqCmNAjQ",
+    appId: "1:849850077022:android:af672f1865f599c5c449cf",
+    messagingSenderId: "849850077022",
+    projectId: "byte-logik-assignment",
+    authDomain: "byte-logik-assignment.firebaseapp.com",
+    storageBucket: "byte-logik-assignment.appspot.com",
+  );
+
+  await Firebase.initializeApp(
+    options: firebaseOptions,
+  );
+
+  //await Firebase.initializeApp();
+
   await GetStorage.init(); // GetStorage init
   runApp(const  ProviderScope(child: MyApp()));
 }
