@@ -1,7 +1,9 @@
+import 'package:bytelogik_assignment/view/game/online_play_screen.dart';
 import 'package:bytelogik_assignment/view/game/play_with_computer_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../resource/SnackBar_Helper.dart';
 import '../../view_modal/auth_view_model.dart';
 import '../game/local_multiplayer_screen.dart';
 
@@ -84,21 +86,21 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         ),
 
         // Action icons (share, favorite, settings)
-        Row(
-          children: [
-            buildBottomIcon(Icons.share, () {
-              debugPrint("Share tapped");
-            }),
-            const SizedBox(width: 8),
-            buildBottomIcon(Icons.favorite, () {
-              debugPrint("Favorite tapped");
-            }),
-            const SizedBox(width: 8),
-            buildBottomIcon(Icons.settings, () {
-              debugPrint("Settings tapped");
-            }),
-          ],
-        ),
+        // Row(
+        //   children: [
+        //     buildBottomIcon(Icons.share, () {
+        //       debugPrint("Share tapped");
+        //     }),
+        //     const SizedBox(width: 8),
+        //     buildBottomIcon(Icons.favorite, () {
+        //       debugPrint("Favorite tapped");
+        //     }),
+        //     const SizedBox(width: 8),
+        //     buildBottomIcon(Icons.settings, () {
+        //       debugPrint("Settings tapped");
+        //     }),
+        //   ],
+        // ),
       ],
     );
   }
@@ -124,20 +126,25 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
 
           buildOptionCard(Icons.public, "PLAY ONLINE", () {
-            debugPrint("Play Online tapped");
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const OnlinePlayScreen()),
+            );
           }),
 
 
           buildOptionCard(Icons.grid_on, "LOCAL MULTIPLAYER", () {
-            // debugPrint("Local Multiplayer tapped");
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const LocalMultiplayerScreen()),
             );
           }),
+
           buildOptionCard(Icons.favorite, "PLAY WITH FRIENDS", () {
             debugPrint("Play with Friends tapped");
+            SnackBarHelper.showError("Not Available");
           }),
+
         ],
       ),
     );

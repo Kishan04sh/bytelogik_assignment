@@ -7,7 +7,7 @@ class SnackBarHelper {
     Get.snackbar(
       'Error',
       message,
-      snackPosition: SnackPosition.BOTTOM,
+      snackPosition: SnackPosition.TOP,
       backgroundColor: Colors.redAccent,
       colorText: Colors.white,
       margin: const EdgeInsets.all(16),
@@ -20,7 +20,7 @@ class SnackBarHelper {
     Get.snackbar(
       'Success',
       message,
-      snackPosition: SnackPosition.BOTTOM,
+      snackPosition: SnackPosition.TOP,
       backgroundColor: Colors.green,
       colorText: Colors.white,
       margin: const EdgeInsets.all(16),
