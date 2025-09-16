@@ -1,73 +1,84 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
-import '../providers/auth_provider.dart';
-import '../providers/counter_provider.dart';
-import '../resource/SnackBar_Helper.dart';
-import 'home_screen.dart';
+import '../../resource/SnackBar_Helper.dart';
+import '../../view_modal/auth_view_model.dart';
+import '../home/home_screen.dart';
+import 'signup_screen.dart';
 
-class SignUpScreen extends ConsumerStatefulWidget {
-  const SignUpScreen({super.key});
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
 
   @override
-  ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _SignUpScreenState extends ConsumerState<SignUpScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
-  final confirmController = TextEditingController();
-  bool loading = false;
   final storage = GetStorage();
+  bool loading = false;
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
 
 
-  void signUp() async {
-    if (emailController.text.trim().isEmpty ||
-        passwordController.text.trim().isEmpty ||
-        confirmController.text.trim().isEmpty) {
-      SnackBarHelper.showError('All fields are required');
-      return;
-    }
+  /// ************************************ login noraml
+  Future<void> login() async {
+    final email = emailController.text.trim();
+    final password = passwordController.text.trim();
 
-    const emailPattern = r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$';
-    if (!RegExp(emailPattern).hasMatch(emailController.text.trim())) {
-      SnackBarHelper.showError('Please enter a valid email');
-      return;
-    }
-
-    if (passwordController.text.trim().length < 6) {
-      SnackBarHelper.showError('Password must be at least 6 characters');
-      return;
-    }
-
-    if (passwordController.text.trim() != confirmController.text.trim()) {
-      SnackBarHelper.showError('Passwords do not match');
+    if (email.isEmpty || password.isEmpty) {
+      Get.snackbar('Error', 'All fields are required', backgroundColor: Colors.redAccent);
       return;
     }
 
     setState(() => loading = true);
-    try {
-      final auth = ref.read(authControllerProvider);
-      final user = await auth.signUp(
-        emailController.text.trim(),
-        passwordController.text.trim(),
-      );
 
-      if (user != null) {
-        SnackBarHelper.showSuccess('Account created successfully');
-        await storage.write('isLoggedIn', true); // save login
-        ref.read(loginStateProvider.notifier).state = true; // update UI reactively
+    final authViewModel = ref.read(authViewModelProvider);
+
+    try {
+      await authViewModel.handleSignIn(email: email, password: password);
+
+      if (storage.read('isLoggedIn') == true) {
         Get.off(() => const HomeScreen());
+      } else {
+        SnackBarHelper.showError('Login failed');
       }
     } catch (e) {
-      SnackBarHelper.showError('Sign Up failed: ${e.toString()}');
+      SnackBarHelper.showError('Error ${e.toString()}');
     } finally {
       setState(() => loading = false);
     }
   }
 
+  /// ******************************************  googleLogin
+  Future<void> googleLogin() async {
+    setState(() => loading = true);
+    final authViewModel = ref.read(authViewModelProvider);
+
+    try {
+      await authViewModel.handleGoogleSignIn();
+
+      if (storage.read('isLoggedIn') == true) {
+        Get.off(() => const HomeScreen());
+      } else {
+        SnackBarHelper.showError('Google Sign-In failed');
+      }
+    } catch (e) {
+      SnackBarHelper.showError('Error ${e.toString()}');
+      print("Errorgoogle  ${e.toString()}");
+    } finally {
+      setState(() => loading = false);
+    }
+  }
+
+  /// ***********************************************************
 
 
   @override
@@ -87,6 +98,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               end: Alignment.bottomRight,
             ),
           ),
+
+
           child: SingleChildScrollView(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 80),
@@ -94,52 +107,53 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Create Account',
+                    'Welcome Tic-Tac-Toe Game ',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 34,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+
+
                   const SizedBox(height: 10),
+
+
                   const Text(
-                    'Sign up to get started',
+                    'Login to your account',
                     style: TextStyle(
                       color: Colors.white70,
                       fontSize: 18,
                     ),
                   ),
+
+
                   const SizedBox(height: 60),
-                  // Email Field
+
+
                   _buildTextField(
                     controller: emailController,
                     hintText: 'Email',
                     icon: Icons.email,
                     obscureText: false,
                   ),
+
+
                   const SizedBox(height: 20),
-                  // Password Field
                   _buildTextField(
                     controller: passwordController,
                     hintText: 'Password',
                     icon: Icons.lock,
                     obscureText: true,
                   ),
-                  const SizedBox(height: 20),
-                  // Confirm Password Field
-                  _buildTextField(
-                    controller: confirmController,
-                    hintText: 'Confirm Password',
-                    icon: Icons.lock_outline,
-                    obscureText: true,
-                  ),
+
+
                   const SizedBox(height: 30),
-                  // Sign Up Button
                   SizedBox(
                     width: double.infinity,
                     height: 55,
                     child: ElevatedButton(
-                      onPressed: loading ? null : signUp,
+                      onPressed: loading ? null : login,
                       style: ElevatedButton.styleFrom(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30),
@@ -151,10 +165,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                       ),
                       child: loading
                           ? const CircularProgressIndicator(
-                        color: Colors.white, strokeWidth: 1,
+                        color: Colors.deepPurple,
+                        strokeWidth: 2,
                       )
                           : const Text(
-                        'Sign Up',
+                        'Login',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
@@ -162,30 +177,88 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                       ),
                     ),
                   ),
+
+
                   const SizedBox(height: 30),
-                  // Login redirect
+
+
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
-                        "Already have an account? ",
-                        style: TextStyle(color: Colors.white70,fontSize: 18),
+                        "Don't have an account? ",
+                        style: TextStyle(color: Colors.white70, fontSize: 18),
                       ),
                       GestureDetector(
-                        onTap: () => Get.back(),
+                        onTap: () => Get.to(() => const SignUpScreen()),
                         child: const Text(
-                          'Login',
+                          'Sign Up',
                           style: TextStyle(
                             color: Colors.white,
-                            fontWeight: FontWeight.bold,
                             fontSize: 18,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       )
-
-
                     ],
                   ),
+
+           /// ********************************* "or login with" section
+                  const SizedBox(height: 30),
+
+                  const Row(
+                    children: [
+                      Expanded(
+                        child: Divider(thickness: 1, color: Colors.grey),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8.0),
+                        child: Text(
+                          "or login with",
+                          style: TextStyle(
+                            color: Colors.grey,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      Expanded(
+                        child: Divider(thickness: 1, color: Colors.grey),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  /// ************************************** Google Login
+
+                  Center(
+                    child: InkWell(
+                      onTap: loading ? null : googleLogin,
+                      child: Image.network(
+                        'https://cdn-icons-png.flaticon.com/512/720/720255.png',
+                        width: 40,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Icon(
+                            Icons.g_mobiledata, // fallback icon
+                            size: 40,
+                            color:Colors.red,
+                          );
+                        },
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return const SizedBox(
+                            width: 30,
+                            height: 30,
+                            child: CircularProgressIndicator(strokeWidth: 2,color: Colors.blueAccent,),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+
+
                 ],
               ),
             ),
@@ -195,7 +268,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     );
   }
 
-  // Custom TextField builder
   Widget _buildTextField({
     required TextEditingController controller,
     required String hintText,

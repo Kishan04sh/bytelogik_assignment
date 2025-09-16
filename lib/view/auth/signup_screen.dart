@@ -1,69 +1,46 @@
-
-
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
-import '../providers/auth_provider.dart';
-import '../providers/counter_provider.dart';
-import '../resource/SnackBar_Helper.dart';
-import 'home_screen.dart';
-import 'signup_screen.dart';
+import '../../view_modal/auth_view_model.dart';
+import '../home/home_screen.dart';
 
-class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+class SignUpScreen extends ConsumerStatefulWidget {
+  const SignUpScreen({super.key});
 
   @override
-  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
 }
 
-class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final emailController = TextEditingController();
-  final passwordController = TextEditingController();
-  final storage = GetStorage();
+class _SignUpScreenState extends ConsumerState<SignUpScreen> {
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
+  final TextEditingController nameController = TextEditingController();
+
   bool loading = false;
+  final storage = GetStorage();
 
-  void login() async {
-    if (emailController.text.trim().isEmpty ||
-        passwordController.text.trim().isEmpty) {
-      SnackBarHelper.showError('All fields are required');
-      return;
-    }
-    const emailPattern = r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$';
-    if (!RegExp(emailPattern).hasMatch(emailController.text.trim())) {
-      SnackBarHelper.showError('Please enter a valid email');
-      return;
-    }
-
-    // 3. Optional: password min length
-    if (passwordController.text.trim().length < 6) {
-      SnackBarHelper.showError('Password must be at least 6 characters');
-      return;
-    }
-
-    setState(() => loading = true);
-
-    try {
-      final auth = ref.read(authControllerProvider);
-      final user = await auth.signIn(
-        emailController.text.trim(),
-        passwordController.text.trim(),
-      );
-
-      if (user != null) {
-        SnackBarHelper.showSuccess('Login successful');
-        await storage.write('isLoggedIn', true); // save login
-        ref.read(loginStateProvider.notifier).state = true; // update UI reactively
-        Get.off(() => const HomeScreen());
-      }
-    } catch (e) {
-      SnackBarHelper.showError('Login failed: ${e.toString()}');
-    } finally {
-      setState(() => loading = false);
-    }
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    nameController.dispose();
+    super.dispose();
   }
 
+  Future<void> signUp() async {
+    setState(() => loading = true);
+    final authViewModel = ref.read(authViewModelProvider);
+    await authViewModel.handleSignUp(
+      email: emailController.text.trim(),
+      password: passwordController.text.trim(),
+      name: nameController.text.trim(),
+    );
+    setState(() => loading = false);
+    if (storage.read('isLoggedIn') == true) {
+      Get.off(() => const HomeScreen());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +66,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Welcome Back!',
+                    'Create Account',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 34,
@@ -98,14 +75,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'Login to your account',
+                    'Sign up to get started',
                     style: TextStyle(
                       color: Colors.white70,
                       fontSize: 18,
                     ),
                   ),
                   const SizedBox(height: 60),
-                  // Email Field
                   _buildTextField(
                     controller: emailController,
                     hintText: 'Email',
@@ -113,20 +89,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     obscureText: false,
                   ),
                   const SizedBox(height: 20),
-                  // Password Field
                   _buildTextField(
                     controller: passwordController,
                     hintText: 'Password',
                     icon: Icons.lock,
                     obscureText: true,
                   ),
+                  const SizedBox(height: 20),
+                  _buildTextField(
+                    controller: nameController,
+                    hintText: 'Name',
+                    icon: Icons.person,
+                    obscureText: false,
+                  ),
                   const SizedBox(height: 30),
-                  // Login Button
                   SizedBox(
                     width: double.infinity,
                     height: 55,
                     child: ElevatedButton(
-                      onPressed: loading ? null : login,
+                      onPressed: loading ? null : signUp,
                       style: ElevatedButton.styleFrom(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30),
@@ -138,10 +119,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       child: loading
                           ? const CircularProgressIndicator(
-                        color: Colors.white, strokeWidth: 1,
+                        color: Colors.deepPurple,
+                        strokeWidth: 2,
                       )
                           : const Text(
-                        'Login',
+                        'Sign Up',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
@@ -149,28 +131,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 30),
-
-                  // Signup Button
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
-                        "Don't have an account? ",
-                        style: TextStyle(color: Colors.white70,fontSize: 18),
+                        "Already have an account? ",
+                        style: TextStyle(color: Colors.white70, fontSize: 18),
                       ),
                       GestureDetector(
-                        onTap: () => Get.to(() => const SignUpScreen()),
+                        onTap: () => Get.back(),
                         child: const Text(
-                          'Sign Up',
+                          'Login',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 18,
                             fontWeight: FontWeight.bold,
+                            fontSize: 18,
                           ),
                         ),
-                      )
+                      ),
                     ],
                   ),
                 ],
@@ -182,7 +161,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  // Custom TextField builder
   Widget _buildTextField({
     required TextEditingController controller,
     required String hintText,
